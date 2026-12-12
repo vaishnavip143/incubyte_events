@@ -31,6 +31,16 @@ SessionLocal = sessionmaker(
 Base = declarative_base()
 
 
+def create_tables() -> None:
+    """Create all database tables defined in the models.
+
+    Importing the models module registers all entity classes
+    with Base.metadata before create_all() is called.
+    """
+    import app.models  # noqa: F401  registers models with Base.metadata
+    Base.metadata.create_all(bind=engine)
+
+
 def get_db() -> Generator[Session, None, None]:
     """Yield a database session and ensure it is closed afterwards.
 

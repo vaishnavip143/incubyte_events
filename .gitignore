@@ -50,4 +50,4 @@ htmlcov/
 *.log
 
 # Alembic
-alembic/versions/
+# alembic/versions/ is tracked (migration files are committed)
