@@ -42,3 +42,21 @@ class Token(BaseModel):
 
     access_token: str
     token_type: str = "bearer"
+
+
+class ForgotPassword(BaseModel):
+    """Request schema for password reset request."""
+
+    email: EmailStr = Field(..., description="Email address")
+
+
+class ResetPassword(BaseModel):
+    """Request schema for password reset."""
+
+    token: str = Field(..., description="Password reset token")
+    new_password: str = Field(
+        ...,
+        min_length=8,
+        max_length=128,
+        description="New password (min 8 characters)",
+    )

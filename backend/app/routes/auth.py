@@ -1,6 +1,6 @@
 """Authentication routes.
 
-Handles user registration and login endpoints.
+Handles user registration, login, and password reset endpoints.
 """
 
 from datetime import timedelta
@@ -10,16 +10,27 @@ from sqlalchemy.orm import Session
 
 from app.core.security import create_access_token
 from app.database import get_db
+from app.repositories.password_reset_repository import PasswordResetRepository
 from app.repositories.user_repository import UserRepository
 from app.services.auth_service import AuthService
-from app.schemas.auth import UserRegister, UserLogin, UserOut, Token
+from app.schemas.auth import (
+    ForgotPassword,
+    ResetPassword,
+    Token,
+    UserLogin,
+    UserOut,
+    UserRegister,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 def get_auth_service(db: Session = Depends(get_db)) -> AuthService:
-    """Dependency that provides an AuthService with a UserRepository."""
-    return AuthService(user_repo=UserRepository(db))
+    """Dependency that provides an AuthService with repositories."""
+    return AuthService(
+        user_repo=UserRepository(db),
+        password_reset_repo=PasswordResetRepository(db),
+    )
 
 
 @router.post(
@@ -81,3 +92,46 @@ def login(
         data={"sub": str(user.id), "role": user.role.value}
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post(
+    "/forgot-password",
+    status_code=status.HTTP_200_OK,
+    summary="Request password reset",
+)
+def forgot_password(
+    forgot_in: ForgotPassword,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    """Request a password reset.
+
+    - Accepts an email address
+    - Generates a reset token (emailed in production, logged in dev)
+    - Always returns success to prevent email enumeration
+    """
+    auth_service.forgot_password(email=forgot_in.email)
+    return {
+        "message": "If an account exists with this email, a password reset link has been sent."
+    }
+
+
+@router.post(
+    "/reset-password",
+    status_code=status.HTTP_200_OK,
+    summary="Reset password using reset token",
+)
+def reset_password(
+    reset_in: ResetPassword,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    """Reset a user's password using a valid reset token.
+
+    - Validates the reset token
+    - Updates the user's password
+    - Marks the token as used
+    """
+    auth_service.reset_password(
+        token=reset_in.token,
+        new_password=reset_in.new_password,
+    )
+    return {"message": "Password has been reset successfully. You can now log in."}

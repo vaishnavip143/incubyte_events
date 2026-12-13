@@ -24,6 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.password_reset import PasswordReset  # noqa: F401
 
 
 class UserRole(str, enum.Enum):
@@ -70,6 +71,9 @@ class User(Base):
     # Relationships
     bookings: Mapped[list["Booking"]] = relationship(
         "Booking", back_populates="user", cascade="all, delete-orphan"
+    )
+    password_resets: Mapped[list["PasswordReset"]] = relationship(
+        "PasswordReset", back_populates="user", cascade="all, delete-orphan"
     )
 
 
