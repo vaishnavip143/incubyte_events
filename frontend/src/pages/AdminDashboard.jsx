@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -61,7 +61,7 @@ export default function AdminDashboard() {
                   localStorage.removeItem("token");
                   localStorage.removeItem("user");
                   window.location.href = "/login";
-                }
+                }}
                 className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
               >
                 Sign out
