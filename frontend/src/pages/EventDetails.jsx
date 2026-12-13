@@ -193,7 +193,30 @@ export default function EventDetails() {
               )}
             </form>
           </div>
-        ) : null}
+        ) : (
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Book Tickets</h2>
+            <div className="bg-blue-50 border border-blue-200 text-blue-600 px-4 py-3 rounded mb-4">
+              <p className="font-medium">Please sign in to book tickets.</p>
+              <p className="text-sm mt-2">
+                You need to be logged in to purchase tickets for this event.
+              </p>
+            </div>
+            <Link
+              to="/login"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md text-sm font-medium inline-block"
+            >
+              Sign In
+            </Link>
+            <span className="ml-2 text-sm text-gray-500">or</span>
+            <Link
+              to="/register"
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md text-sm font-medium inline-block"
+            >
+              Create Account
+            </Link>
+          </div>
+        )}
 
         {isAdmin && (
           <div className="mt-6 flex justify-end">
