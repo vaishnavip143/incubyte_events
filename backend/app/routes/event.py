@@ -87,7 +87,7 @@ def list_events(
 )
 def search_events(
     service: EventService = Depends(get_event_service),
-    q: Optional[str] = Query(None, description="Search query"),
+    search: Optional[str] = Query(None, description="Search query"),
     venue: Optional[str] = Query(None, description="Filter by venue"),
     category: Optional[str] = Query(None, description="Filter by category"),
     start_date: Optional[datetime] = Query(None, description="Start date filter"),
@@ -101,7 +101,7 @@ def search_events(
     return service.list_events(
         skip=skip,
         limit=limit,
-        search=q,
+        search=search,
         venue=venue,
         category=category,
         start_date=start_date,
