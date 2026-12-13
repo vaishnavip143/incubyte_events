@@ -19,7 +19,7 @@ export default function EventsHome() {
 
   useEffect(() => {
     fetchEvents();
-  }, [search, venue, category, startDate, endDate, minPrice, maxPrice]);
+  }, []);
 
   async function fetchEvents(e) {
     if (e) e.preventDefault();
