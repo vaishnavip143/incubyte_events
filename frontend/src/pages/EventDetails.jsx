@@ -44,7 +44,7 @@ export default function EventDetails() {
     }
 
     try {
-      await api.post(`/api/events/${id}/book`, { tickets });
+      await api.post(`/api/bookings/events/${id}/book`, { tickets });
       setBookingSuccess("Tickets booked successfully!");
       setTickets(1);
       fetchEvent();
@@ -95,6 +95,32 @@ export default function EventDetails() {
               <Link to="/" className="text-xl font-bold text-indigo-600">
                 EventTicket
               </Link>
+            </div>
+            <div className="flex items-center gap-4">
+              {user ? (
+                <span className="text-sm text-gray-700">
+                  Welcome, {user.email}
+                </span>
+              ) : null}
+              {user ? (
+                <button
+                  onClick={() => {
+                    localStorage.removeItem("token");
+                    localStorage.removeItem("user");
+                    window.location.href = "/login";
+                  }}
+                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+                >
+                  Sign out
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </div>
         </div>

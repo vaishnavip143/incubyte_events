@@ -98,6 +98,21 @@ export default function UpdateEvent() {
                 Edit Event
               </span>
             </div>
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-gray-700">
+                Welcome, {user.email}
+              </span>
+              <button
+                onClick={() => {
+                  localStorage.removeItem("token");
+                  localStorage.removeItem("user");
+                  window.location.href = "/login";
+                }}
+                className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
+              >
+                Sign out
+              </button>
+            </div>
           </div>
         </div>
       </nav>
