@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
+
+export default function CreateEvent() {
+  const { user } = useAuth();
+  const [formData, setFormData] = useState({
+    event_code: "",
+    name: "",
+    venue: "",
+    category: "",
+    event_datetime: "",
+    ticket_price: "",
+    total_seats: "",
+  });
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  if (!user || user.role !== "ADMIN") return null;
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await api.post("/api/events", {
+        event_code: formData.event_code,
+        name: formData.name,
+        venue: formData.venue,
+        category: formData.category,
+        event_datetime: formData.event_datetime,
+        ticket_price: parseFloat(formData.ticket_price),
+        total_seats: parseInt(formData.total_seats),
+      });
+      navigate("/admin");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to create event.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <nav className="bg-white shadow">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between h-16">
+            <div className="flex items-center">
+              <Link to="/" className="text-xl font-bold text-indigo-600">
+                EventTicket
+              </Link>
+              <span className="ml-4 text-sm font-medium text-gray-500 hidden sm:block">
+                Create Event
+              </span>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-2xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-lg shadow p-6">
+          <h1 className="text-2xl font-bold text-gray-900 mb-6">Create Event</h1>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded mb-6">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label htmlFor="event_code" className="block text-sm font-medium text-gray-700">
+                Event Code *
+              </label>
+              <input
+                id="event_code"
+                name="event_code"
+                type="text"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.event_code}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+                Event Name *
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.name}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="venue" className="block text-sm font-medium text-gray-700">
+                Venue *
+              </label>
+              <input
+                id="venue"
+                name="venue"
+                type="text"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.venue}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="category" className="block text-sm font-medium text-gray-700">
+                Category *
+              </label>
+              <input
+                id="category"
+                name="category"
+                type="text"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.category}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="event_datetime" className="block text-sm font-medium text-gray-700">
+                Event Date & Time *
+              </label>
+              <input
+                id="event_datetime"
+                name="event_datetime"
+                type="datetime-local"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.event_datetime}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="ticket_price" className="block text-sm font-medium text-gray-700">
+                Ticket Price ($) *
+              </label>
+              <input
+                id="ticket_price"
+                name="ticket_price"
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.ticket_price}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="total_seats" className="block text-sm font-medium text-gray-700">
+                Total Seats *
+              </label>
+              <input
+                id="total_seats"
+                name="total_seats"
+                type="number"
+                min="1"
+                required
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                value={formData.total_seats}
+                onChange={handleChange}
+              />
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md shadow-sm text-sm font-medium disabled:opacity-50"
+              >
+                {loading ? "Creating..." : "Create Event"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
