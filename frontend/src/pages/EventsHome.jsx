@@ -21,7 +21,8 @@ export default function EventsHome() {
     fetchEvents();
   }, [search, venue, category, startDate, endDate, minPrice, maxPrice]);
 
-  async function fetchEvents() {
+  async function fetchEvents(e) {
+    if (e) e.preventDefault();
     setLoading(true);
     setError("");
     try {
