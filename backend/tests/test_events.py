@@ -31,6 +31,28 @@ class TestEventCreation:
         assert data["name"] == "Rock Concert"
         assert data["available_seats"] == 200
 
+    def test_admin_can_create_event_with_naive_datetime(
+        self, client, admin_headers_client
+    ):
+        """Admin can create an event when datetime-local sends a naive ISO string."""
+        future_naive = (datetime.now(timezone.utc) + timedelta(days=7)).strftime(
+            "%Y-%m-%dT%H:%M"
+        )
+        response = client.post(
+            "/api/events",
+            json={
+                "event_code": "NAIVE2026",
+                "name": "Comedy Live",
+                "venue": "Pune",
+                "category": "Comedy",
+                "event_datetime": future_naive,
+                "ticket_price": 20.00,
+                "total_seats": 100,
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["event_code"] == "NAIVE2026"
+
     def test_normal_user_cannot_create_event(
         self, client, auth_headers_client
     ):

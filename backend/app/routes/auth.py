@@ -8,6 +8,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.security import create_access_token
 from app.database import get_db
 from app.repositories.password_reset_repository import PasswordResetRepository
@@ -109,10 +110,13 @@ def forgot_password(
     - Generates a reset token (emailed in production, logged in dev)
     - Always returns success to prevent email enumeration
     """
-    auth_service.forgot_password(email=forgot_in.email)
-    return {
+    token = auth_service.forgot_password(email=forgot_in.email)
+    response: dict[str, str] = {
         "message": "If an account exists with this email, a password reset link has been sent."
     }
+    if token and get_settings().debug:
+        response["dev_reset_token"] = token
+    return response
 
 
 @router.post(

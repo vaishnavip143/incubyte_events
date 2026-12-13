@@ -41,7 +41,7 @@ class PasswordResetRepository:
 
     def mark_as_used(self, password_reset: PasswordReset) -> None:
         """Mark a password reset token as used."""
-        password_reset.used = True
+        password_reset.used = 1
         self.db.commit()
         self.db.refresh(password_reset)
 

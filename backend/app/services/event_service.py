@@ -8,7 +8,7 @@ Implements event management business logic including:
 - Validation of event data and seat consistency
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -29,6 +29,13 @@ class EventService:
     def __init__(self, db: Session):
         self.repo = EventRepository(db)
 
+    @staticmethod
+    def _ensure_utc(dt: datetime) -> datetime:
+        """Normalize naive datetimes to UTC so comparisons never raise TypeError."""
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt
+
     def create_event(self, event_in: EventCreate) -> EventOut:
         """Create a new event.
 
@@ -45,7 +52,8 @@ class EventService:
             )
 
         # Validate event date is in the future
-        if event_in.event_datetime <= datetime.now().astimezone():
+        event_dt = self._ensure_utc(event_in.event_datetime)
+        if event_dt <= datetime.now(timezone.utc):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Event date must be in the future",
@@ -56,7 +64,7 @@ class EventService:
             name=event_in.name,
             venue=event_in.venue,
             category=event_in.category,
-            event_datetime=event_in.event_datetime,
+            event_datetime=event_dt,
             ticket_price=event_in.ticket_price,
             total_seats=event_in.total_seats,
         )
@@ -136,11 +144,13 @@ class EventService:
 
         # Validate event date
         if "event_datetime" in update_data:
-            if update_data["event_datetime"] <= datetime.now().astimezone():
+            event_dt = self._ensure_utc(update_data["event_datetime"])
+            if event_dt <= datetime.now(timezone.utc):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Event date must be in the future",
                 )
+            update_data["event_datetime"] = event_dt
 
         # Prevent reducing total_seats below booked seats
         if "total_seats" in update_data:

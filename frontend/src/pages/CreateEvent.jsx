@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext.jsx";
+import Navbar from "../components/Navbar.jsx";
 
 export default function CreateEvent() {
   const { user } = useAuth();
@@ -34,69 +35,44 @@ export default function CreateEvent() {
         name: formData.name,
         venue: formData.venue,
         category: formData.category,
-        event_datetime: formData.event_datetime,
+        event_datetime: new Date(formData.event_datetime).toISOString(),
         ticket_price: parseFloat(formData.ticket_price),
-        total_seats: parseInt(formData.total_seats),
+        total_seats: parseInt(formData.total_seats, 10),
       });
       navigate("/admin");
     } catch (err) {
-      setError(err.response?.data?.detail || "Failed to create event.");
+      const detail = err.response?.data?.detail;
+      const msg = Array.isArray(detail)
+        ? detail.map((d) => d.msg).join(", ")
+        : detail;
+      setError(msg || "Failed to create event.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <Link to="/" className="text-xl font-bold text-indigo-600">
-                EventTicket
-              </Link>
-              <span className="ml-4 text-sm font-medium text-gray-500 hidden sm:block">
-                Create Event
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <Link
-                to="/bookings"
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
-              >
-                My Bookings
-              </Link>
-              <span className="text-sm text-gray-700">
-                Welcome, {user.email}
-              </span>
-              <button
-                onClick={() => {
-                  localStorage.removeItem("token");
-                  localStorage.removeItem("user");
-                  window.location.href = "/login";
-                }}
-                className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-comic-mesh">
+      <Navbar subtitle="Create Event" />
 
-      <div className="max-w-2xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-6">Create Event</h1>
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="glass-comic-card p-6 sm:p-8">
+          <h1 className="mb-6 text-3xl font-black tracking-tight text-slate-900">
+            Create Event
+          </h1>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded mb-6">
+            <div
+              role="alert"
+              className="mb-6 rounded-xl border-2 border-red-900 bg-red-100 px-4 py-3 text-sm font-semibold text-red-900 shadow-[3px_3px_0px_#7f1d1d]"
+            >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="event_code" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="event_code" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Event Code *
               </label>
               <input
@@ -104,13 +80,13 @@ export default function CreateEvent() {
                 name="event_code"
                 type="text"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.event_code}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="name" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Event Name *
               </label>
               <input
@@ -118,13 +94,13 @@ export default function CreateEvent() {
                 name="name"
                 type="text"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.name}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="venue" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="venue" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Venue *
               </label>
               <input
@@ -132,13 +108,13 @@ export default function CreateEvent() {
                 name="venue"
                 type="text"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.venue}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="category" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="category" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Category *
               </label>
               <input
@@ -146,27 +122,27 @@ export default function CreateEvent() {
                 name="category"
                 type="text"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.category}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="event_datetime" className="block text-sm font-medium text-gray-700">
-                Event Date & Time *
+              <label htmlFor="event_datetime" className="mb-1.5 block text-sm font-bold text-slate-800">
+                Event Date &amp; Time *
               </label>
               <input
                 id="event_datetime"
                 name="event_datetime"
                 type="datetime-local"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.event_datetime}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="ticket_price" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="ticket_price" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Ticket Price ($) *
               </label>
               <input
@@ -176,13 +152,13 @@ export default function CreateEvent() {
                 step="0.01"
                 min="0"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.ticket_price}
                 onChange={handleChange}
               />
             </div>
             <div>
-              <label htmlFor="total_seats" className="block text-sm font-medium text-gray-700">
+              <label htmlFor="total_seats" className="mb-1.5 block text-sm font-bold text-slate-800">
                 Total Seats *
               </label>
               <input
@@ -191,16 +167,16 @@ export default function CreateEvent() {
                 type="number"
                 min="1"
                 required
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+                className="comic-input"
                 value={formData.total_seats}
                 onChange={handleChange}
               />
             </div>
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md shadow-sm text-sm font-medium disabled:opacity-50"
+                className="comic-btn rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-6 py-3 text-sm font-bold text-white"
               >
                 {loading ? "Creating..." : "Create Event"}
               </button>

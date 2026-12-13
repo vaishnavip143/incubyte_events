@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import api from "../services/api";
 
 export default function ForgotPassword() {
@@ -7,15 +7,17 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [devResetToken, setDevResetToken] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      await api.post("/api/auth/forgot-password", { email });
+      const response = await api.post("/api/auth/forgot-password", { email });
+      setDevResetToken(response.data?.dev_reset_token || "");
       setSent(true);
-    } catch (err: any) {
+    } catch (err) {
       setError(err.response?.data?.detail || "Failed to send reset email. Please try again.");
     } finally {
       setLoading(false);
@@ -23,96 +25,118 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      {/* Background gradient mesh */}
-      <div className="absolute inset-0 z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-purple-200 blur-[120px] opacity-40"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-blue-200 blur-[120px] opacity-40"></div>
-        <div className="absolute top-[30%] right-[20%] w-[30%] h-[30%] rounded-full bg-pink-200 blur-[100px] opacity-30"></div>
-      </div>
+    <div className="relative min-h-screen w-full overflow-hidden bg-comic-mesh">
+      {/* Floating gradient blobs */}
+      <div className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-purple-400/30 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-sky-400/30 blur-3xl" />
+      <div className="pointer-events-none absolute top-1/3 right-1/4 h-56 w-56 rounded-full bg-pink-400/20 blur-3xl" />
 
-      {/* Subtle grid pattern */}
-      <div className="absolute inset-0 z-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+      <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="glass-comic-card relative w-full max-w-md overflow-hidden p-8">
+          {/* 2D comic sticker badge */}
+          <div className="mb-4 flex justify-center">
+            <span className="comic-badge inline-block -rotate-2 rounded-full bg-amber-300 px-3 py-1 text-xs uppercase tracking-wider text-slate-900">
+              Account Recovery
+            </span>
+          </div>
 
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white/70 backdrop-blur-xl border border-white/40 rounded-3xl shadow-2xl p-8 relative overflow-hidden">
-          {/* Decorative corner elements */}
-          <div className="absolute top-0 left-0 w-8 h-8 bg-purple-500/20 rounded-tl-3xl"></div>
-          <div className="absolute top-0 right-0 w-8 h-8 bg-blue-500/20 rounded-tr-3xl"></div>
-          <div className="absolute bottom-0 left-0 w-8 h-8 bg-pink-500/20 rounded-bl-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-8 h-8 bg-indigo-500/20 rounded-br-3xl"></div>
-
-          <div className="relative z-10">
-            {sent ? (
-              <div className="text-center py-8">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 mb-4">
-                  <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
+          {sent ? (
+            <div className="py-4 text-center">
+              <div className="comic-badge mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-300">
+                <svg className="h-7 w-7 text-slate-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h2 className="mb-2 text-2xl font-black tracking-tight text-slate-900">
+                Check Your Inbox!
+              </h2>
+              <p className="mb-6 text-sm text-slate-600">
+                If an account exists with <span className="font-semibold text-slate-900">{email}</span>, you&apos;ll receive instructions to reset your password.
+              </p>
+              {devResetToken && (
+                <div className="mb-5 rounded-xl border-2 border-slate-900 bg-amber-100 p-3 text-left text-xs text-slate-900 shadow-[3px_3px_0px_#1e1b4b]">
+                  <p className="font-black uppercase tracking-wide">Dev Mode Reset Link Ready</p>
+                  <p className="mt-1 break-all font-mono text-[11px] text-slate-700">
+                    Token: {devResetToken}
+                  </p>
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Email Sent!</h2>
-                <p className="text-gray-500 mb-6">
-                  If an account exists with this email, you&apos;ll receive instructions to reset your password.
-                </p>
+              )}
+              <div className="flex flex-col gap-3">
+                <Link
+                  to={devResetToken ? `/reset-password?token=${encodeURIComponent(devResetToken)}` : "/reset-password"}
+                  className="comic-btn inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-4 py-3 text-sm font-bold text-white"
+                >
+                  {devResetToken ? "Reset Password Now" : "Have a Token? Reset Now"}
+                </Link>
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-transparent shadow-sm text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 transition-all transform active:scale-[0.98]"
+                  className="comic-btn inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900"
                 >
                   Back to Login
                 </Link>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="text-center">
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 mb-4">
-                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                  </div>
-                  <h1 className="text-2xl font-bold text-gray-900 mb-2">Forgot Password</h1>
-                  <p className="text-gray-500 mb-2">No worries, it happens to the best of us.</p>
-                  <p className="text-xs text-gray-400">Enter your email and we&apos;ll send you reset instructions.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="text-center">
+                <div className="comic-badge mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-sky-500">
+                  <svg className="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
                 </div>
+                <h1 className="text-3xl font-black tracking-tight text-slate-900">
+                  Forgot Password?
+                </h1>
+                <p className="mt-2 text-sm text-slate-600">
+                  Enter your email and we&apos;ll send you reset instructions.
+                </p>
+              </div>
 
-                <div className="relative">
-                  <span className="absolute left-3 top-3 text-gray-400">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M3 4a2 2 0 00-2 2v14a2 2 0 002 2h18a2 2 0 002-2V6a2 2 0 00-2-2H3z" />
-                    </svg>
-                  </span>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none transition-all bg-white/80 backdrop-blur-sm text-gray-900 placeholder-gray-400"
-                    placeholder="name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-sm font-bold text-slate-800">
+                  Email Address
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  className="comic-input"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full py-3.5 rounded-xl border border-transparent shadow-sm text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:pointer-events-none transition-all transform active:scale-[0.98]"
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-xl border-2 border-red-900 bg-red-100 px-4 py-3 text-sm font-semibold text-red-900 shadow-[3px_3px_0px_#7f1d1d]"
                 >
-                  {loading ? "Sending..." : "Send Reset Link"}
-                </button>
-              </form>
-            )}
+                  {error}
+                </div>
+              )}
 
-            <p className="mt-8 text-center text-sm text-gray-500">
-              Remember your password?{" "}
-              <Link
-                to="/login"
-                className="font-semibold text-indigo-600 hover:text-indigo-500"
+              <button
+                type="submit"
+                disabled={loading}
+                className="comic-btn w-full rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 py-3.5 text-sm font-bold text-white"
               >
-                Sign in
-              </Link>
-            </p>
-          </div>
+                {loading ? "Sending..." : "Send Reset Link"}
+              </button>
+            </form>
+          )}
+
+          <p className="mt-7 text-center text-sm font-medium text-slate-600">
+            Remember your password?{" "}
+            <Link
+              to="/login"
+              className="font-bold text-indigo-600 underline decoration-2 underline-offset-2 hover:text-indigo-800"
+            >
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
     </div>

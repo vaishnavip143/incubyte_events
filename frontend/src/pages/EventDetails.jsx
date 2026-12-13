@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext.jsx";
+import Navbar from "../components/Navbar.jsx";
 
 export default function EventDetails() {
   const { id } = useParams();
@@ -16,21 +17,21 @@ export default function EventDetails() {
   const [bookingError, setBookingError] = useState("");
   const [bookingSuccess, setBookingSuccess] = useState("");
 
-  useEffect(() => {
-    fetchEvent();
-  }, [id]);
-
-  async function fetchEvent() {
+  const fetchEvent = useCallback(async () => {
     setLoading(true);
     try {
       const response = await api.get(`/api/events/${id}`);
       setEvent(response.data);
-    } catch (err) {
+    } catch {
       setError("Event not found");
     } finally {
       setLoading(false);
     }
-  }
+  }, [id]);
+
+  useEffect(() => {
+    fetchEvent();
+  }, [fetchEvent]);
 
   async function handleBook(e) {
     e.preventDefault();
@@ -57,7 +58,7 @@ export default function EventDetails() {
 
   const maxTickets = event ? event.available_seats : 0;
   const isPast = event
-    ? new Date(event.event_datetime) <= new Date()
+    ? new Date(event.event_datetime).getTime() <= Date.now()
     : false;
   const isSoldOut = event ? event.available_seats === 0 : false;
   const canBook = user && !isPast && !isSoldOut && maxTickets > 0;
@@ -67,18 +68,24 @@ export default function EventDetails() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      <div className="flex min-h-screen items-center justify-center bg-comic-mesh">
+        <div className="comic-badge flex items-center gap-3 rounded-2xl bg-white px-6 py-4">
+          <div className="h-6 w-6 animate-spin rounded-full border-3 border-slate-900 border-t-indigo-500" />
+          <span className="text-sm font-black text-slate-900">Loading event...</span>
+        </div>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <h2 className="text-xl font-bold text-gray-900">{error}</h2>
-          <Link to="/" className="mt-4 inline-block bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md">
+      <div className="flex min-h-screen items-center justify-center bg-comic-mesh px-4">
+        <div className="glass-comic-card p-8 text-center">
+          <h2 className="text-2xl font-black text-slate-900">{error}</h2>
+          <Link
+            to="/"
+            className="comic-btn mt-5 inline-block rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-bold text-white"
+          >
             Back to Events
           </Link>
         </div>
@@ -87,101 +94,63 @@ export default function EventDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <nav className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <Link to="/" className="text-xl font-bold text-indigo-600">
-                EventTicket
-              </Link>
-            </div>
-            <div className="flex items-center gap-4">
-              {user ? (
-                <>
-                  <Link
-                    to="/bookings"
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
-                  >
-                    My Bookings
-                  </Link>
-                  <span className="text-sm text-gray-700">
-                    Welcome, {user.email}
-                  </span>
-                  <button
-                    onClick={() => {
-                      localStorage.removeItem("token");
-                      localStorage.removeItem("user");
-                      window.location.href = "/login";
-                    }}
-                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-md text-sm font-medium"
-                  >
-                    Sign out
-                  </button>
-                </>
-              ) : (
-                <Link
-                  to="/login"
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
-                >
-                  Sign in
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div className="min-h-screen bg-comic-mesh">
+      <Navbar subtitle="Event Details" />
 
-      <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Event Header */}
-        <div className="bg-white rounded-lg shadow mb-6">
-          <div className="h-64 bg-gray-200 flex items-center justify-center mb-4">
-            <span className="text-gray-400 text-lg">{event.category}</span>
+        <div className="glass-comic-card mb-8 overflow-hidden">
+          <div className="flex h-56 items-center justify-center border-b-2 border-slate-900 bg-gradient-to-br from-indigo-400 via-purple-400 to-pink-400">
+            <span className="comic-badge -rotate-2 rounded-full bg-white px-5 py-2 text-sm uppercase tracking-wider text-slate-900">
+              {event.category}
+            </span>
           </div>
-          <div className="p-6">
-            <div className="flex justify-between items-start mb-2">
-              <span className="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-1 rounded">
+          <div className="p-6 sm:p-8">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="comic-badge rounded-lg bg-amber-200 px-3 py-1 text-xs text-slate-900">
                 {event.event_code}
               </span>
-              <span className="text-2xl font-bold text-gray-900">
+              <span className="comic-badge rounded-xl bg-emerald-300 px-4 py-1 text-xl font-black text-slate-900">
                 ${parseFloat(event.ticket_price).toFixed(2)}
               </span>
             </div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            <h1 className="mb-2 text-3xl font-black tracking-tight text-slate-900">
               {event.name}
             </h1>
-            <p className="text-gray-500 mb-4">
+            <p className="mb-4 text-sm font-semibold text-slate-600">
               {event.venue} •{" "}
-              {new Date(event.event_datetime).toLocaleDateString(
-                undefined,
-                { weekday: "long", year: "numeric", month: "long", day: "numeric" }
-              )}
+              {new Date(event.event_datetime).toLocaleDateString(undefined, {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="inline-block rounded-xl border-2 border-slate-900/20 bg-white/70 px-3 py-1.5 text-sm font-bold text-slate-800">
               {event.available_seats} of {event.total_seats} seats available
             </p>
           </div>
         </div>
 
-        {/* Booking Form - Only for regular users, not admins */}
+        {/* Booking Form */}
         {user && !isAdmin ? (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Book Tickets</h2>
+          <div className="glass-comic-card p-6 sm:p-8">
+            <h2 className="mb-4 text-2xl font-black text-slate-900">Book Tickets</h2>
 
             {bookingSuccess && (
-              <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded mb-4">
+              <div className="mb-4 rounded-xl border-2 border-emerald-900 bg-emerald-100 px-4 py-3 text-sm font-bold text-emerald-900 shadow-[3px_3px_0px_#064e3b]">
                 {bookingSuccess}
               </div>
             )}
             {bookingError && (
-              <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded mb-4">
+              <div className="mb-4 rounded-xl border-2 border-red-900 bg-red-100 px-4 py-3 text-sm font-bold text-red-900 shadow-[3px_3px_0px_#7f1d1d]">
                 {bookingError}
               </div>
             )}
 
-            <form onSubmit={handleBook} className="space-y-4">
+            <form onSubmit={handleBook} className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1.5 block text-sm font-bold text-slate-800">
                   Number of tickets
                 </label>
                 <input
@@ -189,31 +158,31 @@ export default function EventDetails() {
                   min="1"
                   max={maxTickets}
                   value={tickets}
-                  onChange={(e) => setTickets(Math.min(Math.max(parseInt(e.target.value) || 1, 1), maxTickets))}
-                  className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                  onChange={(e) =>
+                    setTickets(
+                      Math.min(Math.max(parseInt(e.target.value, 10) || 1, 1), maxTickets)
+                    )
+                  }
+                  className="comic-input"
                   disabled={!canBook}
                 />
               </div>
 
-              <div className="flex justify-between items-center">
-                <span className="text-lg font-bold text-gray-900">
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xl font-black text-slate-900">
                   Total: ${totalPrice.toFixed(2)}
                 </span>
                 <button
                   type="submit"
                   disabled={!canBook || bookingLoading}
-                  className={`px-6 py-2 rounded-md text-sm font-medium transition-colors ${
-                    canBook && !bookingLoading
-                      ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  }`}
+                  className="comic-btn rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-6 py-3 text-sm font-bold text-white"
                 >
                   {bookingLoading ? "Processing..." : "Book Now"}
                 </button>
               </div>
 
               {!canBook && !bookingLoading && (
-                <p className="text-sm text-red-600 mt-2">
+                <p className="mt-2 text-sm font-bold text-red-700">
                   {!user
                     ? "Please sign in to book tickets."
                     : isPast
@@ -226,27 +195,37 @@ export default function EventDetails() {
             </form>
           </div>
         ) : (
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Book Tickets</h2>
-            <div className="bg-blue-50 border border-blue-200 text-blue-600 px-4 py-3 rounded mb-4">
-              <p className="font-medium">Please sign in to book tickets.</p>
-              <p className="text-sm mt-2">
-                You need to be logged in to purchase tickets for this event.
+          <div className="glass-comic-card p-6 sm:p-8">
+            <h2 className="mb-4 text-2xl font-black text-slate-900">Book Tickets</h2>
+            <div className="mb-5 rounded-xl border-2 border-slate-900 bg-sky-100 px-4 py-3 text-slate-900">
+              <p className="font-bold">
+                {isAdmin
+                  ? "Admin accounts manage events rather than booking tickets."
+                  : "Please sign in to book tickets."}
               </p>
+              {!user && (
+                <p className="mt-1 text-sm text-slate-700">
+                  You need to be logged in to purchase tickets for this event.
+                </p>
+              )}
             </div>
-            <Link
-              to="/login"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md text-sm font-medium inline-block"
-            >
-              Sign In
-            </Link>
-            <span className="ml-2 text-sm text-gray-500">or</span>
-            <Link
-              to="/register"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-2 rounded-md text-sm font-medium inline-block"
-            >
-              Create Account
-            </Link>
+            {!user && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to="/login"
+                  className="comic-btn rounded-xl bg-indigo-500 px-6 py-2.5 text-sm font-bold text-white"
+                >
+                  Sign In
+                </Link>
+                <span className="text-sm font-bold text-slate-500">or</span>
+                <Link
+                  to="/register"
+                  className="comic-btn rounded-xl bg-amber-300 px-6 py-2.5 text-sm font-bold text-slate-900"
+                >
+                  Create Account
+                </Link>
+              </div>
+            )}
           </div>
         )}
 
@@ -254,7 +233,7 @@ export default function EventDetails() {
           <div className="mt-6 flex justify-end">
             <Link
               to={`/admin/edit-event/${id}`}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg text-lg font-medium"
+              className="comic-btn rounded-2xl bg-amber-300 px-6 py-3 text-base font-black text-slate-900"
             >
               Edit Event
             </Link>

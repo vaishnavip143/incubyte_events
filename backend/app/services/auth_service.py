@@ -71,23 +71,21 @@ class AuthService:
             return None
         return user
 
-    def forgot_password(self, email: str) -> bool:
+    def forgot_password(self, email: str) -> str | None:
         """Request a password reset.
 
         Generates a reset token and stores it in the database. In production,
-        this token would be emailed to the user. For security, we always
-        return True even if the email doesn't exist (to prevent email
-        enumeration attacks).
+        this token would be emailed to the user.
 
         Args:
             email: User's email address.
 
         Returns:
-            True always (to prevent email enumeration).
+            The generated token if the user exists, None otherwise.
         """
         user = self.user_repo.get_by_email(email)
         if not user:
-            return True  # Don't reveal whether email exists
+            return None  # Don't reveal whether email exists
 
         # Generate a secure random token
         token = str(uuid.uuid4())
@@ -102,12 +100,14 @@ class AuthService:
         )
 
         # In production, send an email with the reset link here
-        # For development, log the token
+        # For development, log via uvicorn logger so it is visible in console
         import logging
 
-        logging.info(f"Password reset token for {email}: {token}")
+        logging.getLogger("uvicorn.error").info(
+            "Password reset token for %s: %s", email, token
+        )
 
-        return True
+        return token
 
     def reset_password(self, token: str, new_password: str) -> bool:
         """Reset a user's password using a valid reset token.
@@ -145,9 +145,7 @@ class AuthService:
             )
 
         user.password_hash = hash_password(new_password)
-        self.user_repo.db.commit()
-
-        # Mark token as used
+        # Mark token as used and commit both changes atomically
         self.password_reset_repo.mark_as_used(password_reset)
 
         return True

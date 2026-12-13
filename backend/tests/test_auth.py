@@ -221,3 +221,112 @@ class TestAdminAuthorization:
             },
         )
         assert response.status_code == 201
+
+
+class TestPasswordReset:
+    """Tests for forgot-password and reset-password endpoints."""
+
+    def test_forgot_password_existing_user_creates_token(self, client, db_session, test_user):
+        """Requesting password reset for an existing email creates a valid token."""
+        from app.models import PasswordReset
+
+        response = client.post(
+            "/api/auth/forgot-password",
+            json={"email": test_user.email},
+        )
+        assert response.status_code == 200
+        assert "message" in response.json()
+
+        reset_record = (
+            db_session.query(PasswordReset)
+            .filter(PasswordReset.user_id == test_user.id)
+            .first()
+        )
+        assert reset_record is not None
+        assert reset_record.used == 0
+        assert reset_record.is_valid() is True
+
+    def test_forgot_password_nonexistent_email_still_returns_200(self, client, db_session):
+        """Unknown email returns 200 to prevent email enumeration."""
+        from app.models import PasswordReset
+
+        response = client.post(
+            "/api/auth/forgot-password",
+            json={"email": "nobody@example.com"},
+        )
+        assert response.status_code == 200
+        assert db_session.query(PasswordReset).count() == 0
+
+    def test_reset_password_success_and_token_single_use(self, client, db_session, test_user):
+        """Valid reset token updates password, allows new login, and cannot be reused."""
+        from app.models import PasswordReset
+
+        client.post("/api/auth/forgot-password", json={"email": test_user.email})
+        reset_record = (
+            db_session.query(PasswordReset)
+            .filter(PasswordReset.user_id == test_user.id)
+            .first()
+        )
+        assert reset_record is not None
+
+        reset_resp = client.post(
+            "/api/auth/reset-password",
+            json={"token": reset_record.token, "new_password": "newSecurePass123"},
+        )
+        assert reset_resp.status_code == 200
+
+        # Old password no longer works
+        old_login = client.post(
+            "/api/auth/login",
+            json={"email": test_user.email, "password": "testpassword123"},
+        )
+        assert old_login.status_code == 401
+
+        # New password works
+        new_login = client.post(
+            "/api/auth/login",
+            json={"email": test_user.email, "password": "newSecurePass123"},
+        )
+        assert new_login.status_code == 200
+        assert "access_token" in new_login.json()
+
+        # Reusing the same token is rejected
+        reuse_resp = client.post(
+            "/api/auth/reset-password",
+            json={"token": reset_record.token, "new_password": "anotherPass123"},
+        )
+        assert reuse_resp.status_code == 400
+
+    def test_reset_password_expired_token_rejected(self, client, db_session, test_user):
+        """Expired reset tokens are rejected with 400."""
+        from datetime import datetime, timedelta, timezone
+        from app.models import PasswordReset
+
+        expired_record = PasswordReset(
+            user_id=test_user.id,
+            token="expired-token-123",
+            expires_at=datetime.now(timezone.utc) - timedelta(minutes=5),
+            used=0,
+        )
+        db_session.add(expired_record)
+        db_session.flush()
+
+        response = client.post(
+            "/api/auth/reset-password",
+            json={"token": "expired-token-123", "new_password": "newSecurePass123"},
+        )
+        assert response.status_code == 400
+
+    def test_reset_password_invalid_token_and_short_password(self, client):
+        """Invalid token returns 400 and short password returns 422."""
+        bad_token = client.post(
+            "/api/auth/reset-password",
+            json={"token": "does-not-exist", "new_password": "newSecurePass123"},
+        )
+        assert bad_token.status_code == 400
+
+        short_pw = client.post(
+            "/api/auth/reset-password",
+            json={"token": "any-token", "new_password": "short"},
+        )
+        assert short_pw.status_code == 422
