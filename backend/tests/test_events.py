@@ -177,6 +177,29 @@ class TestEventListing:
         data = response.json()
         assert len(data["events"]) == 2
 
+    def test_upcoming_only_excludes_past_events(
+        self, client, test_event, test_past_event
+    ):
+        """Passing upcoming_only=true excludes events in the past."""
+        response = client.get("/api/events?upcoming_only=true")
+        assert response.status_code == 200
+        ids = [e["id"] for e in response.json()["events"]]
+        assert test_event.id in ids
+        assert test_past_event.id not in ids
+
+    def test_book_via_events_route_alias(
+        self, client, auth_headers_client, test_event
+    ):
+        """POST /api/events/{id}/book works alongside /api/bookings/events/{id}/book."""
+        response = client.post(
+            f"/api/events/{test_event.id}/book",
+            json={"tickets": 2},
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["tickets"] == 2
+        assert data["event_name"] == test_event.name
+
 
 class TestEventSearch:
     """Tests for event searching and filtering."""

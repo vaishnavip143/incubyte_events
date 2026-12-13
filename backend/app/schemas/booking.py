@@ -30,6 +30,9 @@ class BookingOut(BookingBase):
     booked_at: datetime
     created_at: datetime
     updated_at: Optional[datetime] = None
+    event_name: Optional[str] = None
+    event_venue: Optional[str] = None
+    event_datetime: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 

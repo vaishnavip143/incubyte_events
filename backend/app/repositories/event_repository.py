@@ -3,7 +3,7 @@
 Handles all database queries related to the Event entity.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import and_, or_
@@ -39,12 +39,16 @@ class EventRepository:
         max_price: Optional[float] = None,
         sort_by: str = "event_datetime",
         sort_order: str = "asc",
+        upcoming_only: bool = False,
     ):
         """Get events with optional filtering, sorting, and pagination.
 
         Returns a tuple of (events_list, total_count).
         """
         query = self.db.query(Event)
+
+        if upcoming_only:
+            query = query.filter(Event.event_datetime > datetime.now(timezone.utc))
 
         # Search by name or venue or category (case-insensitive)
         if search:

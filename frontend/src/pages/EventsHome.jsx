@@ -20,11 +20,12 @@ export default function EventsHome() {
   const [endDate, setEndDate] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [upcomingOnly, setUpcomingOnly] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const { isAdmin } = useAuth();
 
-  const fetchEvents = useCallback(async (e) => {
+  const fetchEvents = useCallback(async (e, upcomingOverride) => {
     if (e) e.preventDefault();
     setLoading(true);
     setError("");
@@ -37,6 +38,8 @@ export default function EventsHome() {
       if (endDate) params.append("end_date", endDate);
       if (minPrice) params.append("min_price", minPrice);
       if (maxPrice) params.append("max_price", maxPrice);
+      const showUpcoming = upcomingOverride !== undefined ? upcomingOverride : upcomingOnly;
+      if (showUpcoming) params.append("upcoming_only", "true");
 
       const response = await api.get(`/api/events/search?${params}`);
       setEvents(response.data.events || []);
@@ -45,7 +48,7 @@ export default function EventsHome() {
     } finally {
       setLoading(false);
     }
-  }, [search, venue, category, startDate, endDate, minPrice, maxPrice]);
+  }, [search, venue, category, startDate, endDate, minPrice, maxPrice, upcomingOnly]);
 
   useEffect(() => {
     fetchEvents();
@@ -73,9 +76,24 @@ export default function EventsHome() {
             <h2 className="text-2xl font-black tracking-tight text-slate-900">
               Find Events
             </h2>
-            <span className="comic-badge rounded-full bg-cyan-200 px-3 py-1 text-xs text-slate-900">
-              {events.length} Live {events.length === 1 ? "Event" : "Events"}
-            </span>
+            <div className="flex items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={upcomingOnly}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setUpcomingOnly(next);
+                    fetchEvents(null, next);
+                  }}
+                  className="h-4 w-4 rounded border-2 border-slate-900 text-indigo-600"
+                />
+                Upcoming only
+              </label>
+              <span className="comic-badge rounded-full bg-cyan-200 px-3 py-1 text-xs text-slate-900">
+                {events.length} {events.length === 1 ? "Event" : "Events"}
+              </span>
+            </div>
           </div>
 
           <form onSubmit={fetchEvents} className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -189,52 +207,70 @@ export default function EventsHome() {
               <p className="mt-1 text-sm text-slate-500">Try adjusting your filters or check back soon!</p>
             </div>
           ) : (
-            events.map((event, idx) => (
-              <div
-                key={event.id}
-                className="glass-comic-card flex flex-col overflow-hidden transition-transform duration-150 hover:-translate-y-1"
-              >
+            events.map((event, idx) => {
+              const isPast = new Date(event.event_datetime).getTime() <= Date.now();
+              const isSoldOut = event.available_seats <= 0;
+              const disabled = isPast || isSoldOut;
+
+              return (
                 <div
-                  className={`flex h-40 items-center justify-center border-b-2 border-slate-900 bg-gradient-to-br ${
-                    CATEGORY_GRADIENTS[idx % CATEGORY_GRADIENTS.length]
-                  }`}
+                  key={event.id}
+                  className="glass-comic-card flex flex-col overflow-hidden transition-transform duration-150 hover:-translate-y-1"
                 >
-                  <span className="comic-badge -rotate-2 rounded-full bg-white/95 px-4 py-1.5 text-xs uppercase tracking-wider text-slate-900">
-                    {event.category}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="mb-3 flex items-start justify-between">
-                    <span className="comic-badge rounded-lg bg-amber-200 px-2.5 py-0.5 text-xs text-slate-900">
-                      {event.event_code}
-                    </span>
-                    <span className="comic-badge rounded-lg bg-emerald-200 px-2.5 py-0.5 text-xs text-slate-900">
-                      ${parseFloat(event.ticket_price).toFixed(2)}
+                  <div
+                    className={`flex h-40 items-center justify-center border-b-2 border-slate-900 bg-gradient-to-br ${
+                      CATEGORY_GRADIENTS[idx % CATEGORY_GRADIENTS.length]
+                    }`}
+                  >
+                    <span className="comic-badge -rotate-2 rounded-full bg-white/95 px-4 py-1.5 text-xs uppercase tracking-wider text-slate-900">
+                      {event.category}
                     </span>
                   </div>
-                  <h3 className="mb-1 text-xl font-black text-slate-900">
-                    {event.name}
-                  </h3>
-                  <p className="mb-1 text-sm font-semibold text-slate-600">
-                    {event.venue}
-                  </p>
-                  <p className="mb-4 text-xs font-medium text-slate-500">
-                    {new Date(event.event_datetime).toLocaleDateString()}
-                  </p>
-                  <div className="mt-auto flex items-center justify-between pt-2">
-                    <span className="text-sm font-bold text-slate-800">
-                      {event.available_seats} / {event.total_seats} seats
-                    </span>
-                    <Link
-                      to={`/events/${event.id}`}
-                      className="comic-btn rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white"
-                    >
-                      View Details
-                    </Link>
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="mb-3 flex items-start justify-between">
+                      <span className="comic-badge rounded-lg bg-amber-200 px-2.5 py-0.5 text-xs text-slate-900">
+                        {event.event_code}
+                      </span>
+                      <span className="comic-badge rounded-lg bg-emerald-200 px-2.5 py-0.5 text-xs text-slate-900">
+                        ${parseFloat(event.ticket_price).toFixed(2)}
+                      </span>
+                    </div>
+                    <h3 className="mb-1 text-xl font-black text-slate-900">
+                      {event.name}
+                    </h3>
+                    <p className="mb-1 text-sm font-semibold text-slate-600">
+                      {event.venue}
+                    </p>
+                    <p className="mb-4 text-xs font-medium text-slate-500">
+                      {new Date(event.event_datetime).toLocaleString()}
+                    </p>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                      <span className="text-sm font-bold text-slate-800">
+                        {event.available_seats} / {event.total_seats} seats
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {disabled ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="rounded-xl border-2 border-slate-400 bg-slate-200 px-3.5 py-2 text-xs font-bold text-slate-500 cursor-not-allowed"
+                          >
+                            {isPast ? "Started" : "Sold Out"}
+                          </button>
+                        ) : (
+                          <Link
+                            to={`/events/${event.id}`}
+                            className="comic-btn rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 px-4 py-2 text-xs font-bold text-white"
+                          >
+                            Book
+                          </Link>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 

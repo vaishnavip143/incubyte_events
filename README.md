@@ -34,6 +34,7 @@ The system follows a clean layered architecture with proper separation of concer
 ### Authentication
 - User registration with secure password hashing (bcrypt)
 - User login with JWT access tokens
+- Password reset flow (`POST /api/auth/forgot-password`, `POST /api/auth/reset-password`) with single-use expiring tokens
 - Role-based access control (USER / ADMIN)
 - Users cannot self-register as ADMIN
 - Protected routes require valid JWT tokens
@@ -131,20 +132,25 @@ backend/app/
 frontend/src/
 ├── main.jsx              # Entry point
 ├── App.jsx               # Router configuration
+├── components/
+│   └── Navbar.jsx        # Shared navigation bar
 ├── context/
-│   └── AuthContext.js    # Authentication state
+│   └── AuthContext.jsx   # Authentication state
 ├── services/
 │   └── api.js            # Axios client with JWT interceptor
 ├── pages/
 │   ├── Login.jsx
 │   ├── Register.jsx
+│   ├── ForgotPassword.jsx
+│   ├── ResetPassword.jsx
 │   ├── EventsHome.jsx
 │   ├── EventDetails.jsx
 │   ├── MyBookings.jsx
 │   ├── AdminDashboard.jsx
 │   ├── CreateEvent.jsx
 │   └── UpdateEvent.jsx
-└── index.css             # Tailwind CSS styles
+├── tests/                # Vitest + React Testing Library unit tests
+└── index.css             # Tailwind CSS v4 + glassmorphism/comic utilities
 ```
 
 ---
@@ -199,22 +205,25 @@ frontend/src/
 |--------|----------|-------------|------|
 | POST | `/api/auth/register` | Register user | None |
 | POST | `/api/auth/login` | Login, get JWT | None |
+| POST | `/api/auth/forgot-password` | Request password reset token | None |
+| POST | `/api/auth/reset-password` | Reset password using token | None |
 
 ### Events
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
 | POST | `/api/events` | Create event | Admin |
-| GET | `/api/events` | List events | None |
+| GET | `/api/events` | List events (`upcoming_only` optional) | None |
 | GET | `/api/events/search` | Search/filter | None |
 | GET | `/api/events/{id}` | Get event | None |
 | PUT | `/api/events/{id}` | Update event | Admin |
 | DELETE | `/api/events/{id}` | Delete event | Admin |
 | POST | `/api/events/{id}/add-seats` | Add seats | Admin |
+| POST | `/api/events/{id}/book` | Book tickets | User |
 
 ### Bookings
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
-| POST | `/api/bookings/events/{id}/book` | Book tickets | User |
+| POST | `/api/bookings/events/{id}/book` | Book tickets (alias) | User |
 | GET | `/api/bookings/me` | My bookings | User |
 | POST | `/api/bookings/{id}/cancel` | Cancel booking | User |
 
@@ -325,6 +334,7 @@ VITE_API_URL=http://localhost:8000
 
 ## Running Tests
 
+### Backend Tests (Pytest)
 ```bash
 cd backend
 
@@ -340,47 +350,66 @@ pytest tests/test_events.py
 pytest tests/test_bookings.py
 ```
 
+### Frontend Tests (Vitest)
+```bash
+cd frontend
+
+# Run UI unit tests
+npm test
+
+# Run linter and production build
+npm run lint
+npm run build
+```
+
 ### Test Files
 | File | Tests |
 |------|-------|
-| tests/conftest.py | Database fixtures, test clients, auth helpers |
-| tests/test_auth.py | Registration, login, password hashing, JWT, authorization |
-| tests/test_events.py | Event CRUD, search, filtering, validation, authorization |
-| tests/test_bookings.py | Booking rules, cancellation, concurrency |
+| `backend/tests/conftest.py` | Database fixtures, test clients, auth helpers |
+| `backend/tests/test_auth.py` | Registration, login, password reset, password hashing, JWT, authorization |
+| `backend/tests/test_events.py` | Event CRUD, search, filtering, booking alias, validation, authorization |
+| `backend/tests/test_bookings.py` | Booking rules, cancellation, concurrency |
+| `frontend/src/tests/*.test.jsx` | Login, Register, ForgotPassword, ResetPassword, AdminDashboard, MyBookings UI tests |
 
 ---
 
 ## Test Coverage
 
-**53 tests, all passing. 91% overall coverage.**
+**Backend: 61 tests passing, 91% overall coverage.**
+**Frontend: 6 test files, 17 tests passing (`vitest run`).**
 
 | Module | Coverage |
 |--------|----------|
 | app/models/__init__.py | 100% |
+| app/models/password_reset.py | 100% |
 | app/schemas/auth.py | 100% |
 | app/schemas/booking.py | 100% |
 | app/schemas/event.py | 100% |
-| app/services/auth_service.py | 100% |
+| app/services/auth_service.py | 98% |
 | app/routes/auth.py | 100% |
+| app/routes/event.py | 97% |
+| app/routes/booking.py | 95% |
 | app/repositories/user_repository.py | 100% |
 | app/core/config.py | 100% |
 | app/services/booking_service.py | 88% |
-| app/services/event_service.py | 78% |
+| app/services/event_service.py | 77% |
 
 ---
 
 ## Screenshots
 
-Screenshots of the running application are in the `screenshots/` directory:
+Genuine screenshots of the running application are in the `screenshots/` directory:
 
-- `screenshots/login-page.png` - Login page
-- `screenshots/register-page.png` - Registration page
-- `screenshots/events-homepage.png` - Events listing with search
-- `screenshots/event-details.png` - Event details and booking
-- `screenshots/my-bookings.png` - User bookings
-- `screenshots/admin-dashboard.png` - Admin dashboard
-- `screenshots/create-event.png` - Create event form
-- `screenshots/update-event.png` - Edit event form
+- ![Login Page](screenshots/login-page.png)
+- ![Register Page](screenshots/register-page.png)
+- ![Forgot Password](screenshots/forgot-password.png)
+- ![Reset Password](screenshots/reset-password.png)
+- ![Events Homepage](screenshots/events-homepage.png)
+- ![Event Details](screenshots/event-details.png)
+- ![My Bookings](screenshots/my-bookings.png)
+- ![Admin Dashboard](screenshots/admin-dashboard.png)
+- ![Create Event](screenshots/create-event.png)
+- ![Update Event](screenshots/update-event.png)
 
 ---
 
@@ -416,7 +445,10 @@ Each feature commit includes an AI co-author trailer where AI contributed.
 ## My AI Usage
 
 ### AI Tools Used
-- **OpenCode (Nemotron 3.5 Super VL Free)**: Primary AI assistant for code generation, debugging, and architectural guidance
+- **OpenCode (Nemotron 3.5 Super VL Free)**: Primary AI assistant for initial backend/frontend generation, TDD test suites, and debugging.
+- **Google Antigravity (Gemini)**: Used to resolve Vite JSX/TS parse errors, fix `EventService` naive-vs-aware datetime handling, complete the password reset & admin delete/add-seats UI, add Vitest UI tests, capture live screenshots, and export raw session history.
+
+Raw, unedited chat exports for both tools are stored in `prompts/` (`prompts/opencode_sessions.json` and `prompts/antigravity_session.jsonl`).
 
 ### What Each Tool Helped With
 

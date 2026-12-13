@@ -25,6 +25,9 @@ export default function UpdateEvent() {
     total_seats: "",
     available_seats: "",
   });
+  const [seatsToAdd, setSeatsToAdd] = useState("10");
+  const [addingSeats, setAddingSeats] = useState(false);
+  const [seatSuccess, setSeatSuccess] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -90,6 +93,43 @@ export default function UpdateEvent() {
     }
   };
 
+  const handleAddSeats = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSeatSuccess("");
+    const count = parseInt(seatsToAdd, 10);
+    if (!count || count < 1) {
+      setError("Seats to add must be at least 1.");
+      return;
+    }
+    setAddingSeats(true);
+    try {
+      const response = await api.post(`/api/events/${id}/add-seats`, { seats: count });
+      const updated = response.data;
+      setFormData((prev) => ({
+        ...prev,
+        total_seats: updated.total_seats,
+        available_seats: updated.available_seats,
+      }));
+      setSeatSuccess(`Added ${count} seat(s). Available: ${updated.available_seats} / ${updated.total_seats}.`);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to add seats.");
+    } finally {
+      setAddingSeats(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setError("");
+    if (!window.confirm(`Delete "${formData.name}"?`)) return;
+    try {
+      await api.delete(`/api/events/${id}`);
+      navigate("/admin");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to delete event.");
+    }
+  };
+
   if (!event || loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-comic-mesh">
@@ -105,11 +145,20 @@ export default function UpdateEvent() {
     <div className="min-h-screen bg-comic-mesh">
       <Navbar subtitle="Edit Event" />
 
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <div className="glass-comic-card p-6 sm:p-8">
-          <h1 className="mb-6 text-3xl font-black tracking-tight text-slate-900">
-            Edit Event
-          </h1>
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h1 className="text-3xl font-black tracking-tight text-slate-900">
+              Edit Event
+            </h1>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="comic-btn rounded-xl bg-rose-400 px-4 py-2 text-xs font-bold text-slate-900"
+            >
+              Delete Event
+            </button>
+          </div>
 
           {error && (
             <div
@@ -240,6 +289,45 @@ export default function UpdateEvent() {
                 {saving ? "Saving..." : "Save Changes"}
               </button>
             </div>
+          </form>
+        </div>
+
+        {/* Add Seats Card */}
+        <div className="glass-comic-card p-6 sm:p-8">
+          <h2 className="mb-2 text-xl font-black text-slate-900">Add Seats</h2>
+          <p className="mb-4 text-sm text-slate-600">
+            Increase both total and available seat inventory for this event.
+          </p>
+          {seatSuccess && (
+            <div
+              role="status"
+              className="mb-4 rounded-xl border-2 border-emerald-900 bg-emerald-100 px-4 py-3 text-sm font-semibold text-emerald-900"
+            >
+              {seatSuccess}
+            </div>
+          )}
+          <form onSubmit={handleAddSeats} className="flex flex-wrap items-end gap-3">
+            <div className="flex-1">
+              <label htmlFor="seatsToAdd" className="mb-1.5 block text-sm font-bold text-slate-800">
+                Additional Seats
+              </label>
+              <input
+                id="seatsToAdd"
+                type="number"
+                min="1"
+                required
+                value={seatsToAdd}
+                onChange={(e) => setSeatsToAdd(e.target.value)}
+                className="comic-input"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={addingSeats}
+              className="comic-btn rounded-xl bg-emerald-300 px-6 py-3 text-sm font-black text-slate-900"
+            >
+              {addingSeats ? "Adding..." : "+ Add Seats"}
+            </button>
           </form>
         </div>
       </div>

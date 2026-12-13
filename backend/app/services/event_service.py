@@ -93,6 +93,7 @@ class EventService:
         max_price: Optional[float] = None,
         sort_by: str = "event_datetime",
         sort_order: str = "asc",
+        upcoming_only: bool = False,
     ):
         """List events with filtering, sorting, and pagination."""
         events, total = self.repo.get_all(
@@ -107,6 +108,7 @@ class EventService:
             max_price=max_price,
             sort_by=sort_by,
             sort_order=sort_order,
+            upcoming_only=upcoming_only,
         )
         return {
             "events": [EventOut.model_validate(e) for e in events],

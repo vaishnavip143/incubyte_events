@@ -5,7 +5,7 @@ Handles all database queries related to the Booking entity.
 
 from typing import Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import Booking
 
@@ -24,7 +24,12 @@ class BookingRepository:
         self, user_id: int, skip: int = 0, limit: int = 20
     ):
         """Get bookings for a user."""
-        query = self.db.query(Booking).filter(Booking.user_id == user_id)
+        query = (
+            self.db.query(Booking)
+            .options(joinedload(Booking.event))
+            .filter(Booking.user_id == user_id)
+            .order_by(Booking.booked_at.desc())
+        )
         total = query.count()
         bookings = query.offset(skip).limit(limit).all()
         return bookings, total

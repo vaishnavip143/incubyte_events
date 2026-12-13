@@ -39,7 +39,9 @@ export default function MyBookings() {
     }
     try {
       await api.post(`/api/bookings/${bookingId}/cancel`);
-      setBookings(bookings.filter((b) => b.id !== bookingId));
+      setBookings((prev) =>
+        prev.map((b) => (b.id === bookingId ? { ...b, status: "CANCELLED" } : b))
+      );
     } catch (err) {
       setError(err.response?.data?.detail || "Cancellation failed.");
     }
@@ -91,39 +93,56 @@ export default function MyBookings() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {bookings.map((booking) => (
-              <div key={booking.id} className="glass-comic-card overflow-hidden p-5">
-                <div className="mb-3 flex items-start justify-between">
-                  <span
-                    className={`comic-badge rounded-lg px-2.5 py-1 text-xs ${
-                      booking.status === "CONFIRMED"
-                        ? "bg-emerald-300 text-slate-900"
-                        : "bg-slate-200 text-slate-700"
-                    }`}
-                  >
-                    {booking.status}
-                  </span>
-                  <span className="comic-badge rounded-lg bg-amber-200 px-2.5 py-1 text-xs text-slate-900">
-                    ${parseFloat(booking.total_price).toFixed(2)}
-                  </span>
+            {bookings.map((booking) => {
+              const eventStarted = booking.event_datetime
+                ? new Date(booking.event_datetime).getTime() <= Date.now()
+                : false;
+              const canCancel = booking.status === "CONFIRMED" && !eventStarted;
+
+              return (
+                <div key={booking.id} className="glass-comic-card overflow-hidden p-5">
+                  <div className="mb-3 flex items-start justify-between">
+                    <span
+                      className={`comic-badge rounded-lg px-2.5 py-1 text-xs ${
+                        booking.status === "CONFIRMED"
+                          ? "bg-emerald-300 text-slate-900"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {booking.status}
+                    </span>
+                    <span className="comic-badge rounded-lg bg-amber-200 px-2.5 py-1 text-xs text-slate-900">
+                      ${parseFloat(booking.total_price).toFixed(2)}
+                    </span>
+                  </div>
+                  <h2 className="mb-1 text-lg font-black text-slate-900">
+                    {booking.event_name || `Event #${booking.event_id}`}
+                  </h2>
+                  {booking.event_venue && (
+                    <p className="mb-1 text-sm font-semibold text-slate-600">
+                      {booking.event_venue}
+                    </p>
+                  )}
+                  <p className="mb-1 text-sm font-bold text-slate-800">
+                    {booking.tickets} ticket(s)
+                  </p>
+                  <p className="mb-4 text-xs font-medium text-slate-500">
+                    Booked: {new Date(booking.booked_at).toLocaleDateString()}
+                    {booking.event_datetime &&
+                      ` • Event: ${new Date(booking.event_datetime).toLocaleDateString()}`}
+                  </p>
+                  {canCancel && (
+                    <button
+                      type="button"
+                      onClick={() => cancelBooking(booking.id)}
+                      className="comic-btn w-full rounded-xl bg-rose-100 px-4 py-2 text-sm font-bold text-rose-900 hover:bg-rose-200"
+                    >
+                      Cancel Booking
+                    </button>
+                  )}
                 </div>
-                <p className="mb-1 text-base font-black text-slate-900">
-                  {booking.tickets} ticket(s)
-                </p>
-                <p className="mb-4 text-sm font-medium text-slate-600">
-                  Booked: {new Date(booking.booked_at).toLocaleDateString()}
-                </p>
-                {booking.status === "CONFIRMED" && (
-                  <button
-                    type="button"
-                    onClick={() => cancelBooking(booking.id)}
-                    className="comic-btn w-full rounded-xl bg-rose-100 px-4 py-2 text-sm font-bold text-rose-900 hover:bg-rose-200"
-                  >
-                    Cancel Booking
-                  </button>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

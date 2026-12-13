@@ -10,9 +10,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_admin_user
+from app.dependencies import get_current_admin_user, get_current_user
 from app.database import get_db
 from app.models import User
+from app.schemas.booking import BookingCreate, BookingOut
 from app.schemas.event import (
     EventCreate,
     EventOut,
@@ -20,6 +21,7 @@ from app.schemas.event import (
     AddSeatsRequest,
     EventListResponse,
 )
+from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
 router = APIRouter(prefix="/api/events", tags=["Events"])
@@ -63,6 +65,7 @@ def list_events(
     max_price: Optional[float] = Query(None, ge=0, description="Maximum ticket price"),
     sort_by: str = Query("event_datetime", description="Field to sort by"),
     sort_order: str = Query("asc", description="Sort order: asc or desc"),
+    upcoming_only: bool = Query(False, description="Return only upcoming events"),
 ):
     """List events with optional filtering, sorting, and pagination."""
     return service.list_events(
@@ -77,6 +80,7 @@ def list_events(
         max_price=max_price,
         sort_by=sort_by,
         sort_order=sort_order,
+        upcoming_only=upcoming_only,
     )
 
 
@@ -96,6 +100,7 @@ def search_events(
     max_price: Optional[float] = Query(None, ge=0, description="Maximum price"),
     skip: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
+    upcoming_only: bool = Query(False, description="Return only upcoming events"),
 ):
     """Search events by name, venue, category, date range, and price range."""
     return service.list_events(
@@ -108,6 +113,7 @@ def search_events(
         end_date=end_date,
         min_price=min_price,
         max_price=max_price,
+        upcoming_only=upcoming_only,
     )
 
 
@@ -151,6 +157,26 @@ def delete_event(
 ):
     """Delete an event. Requires ADMIN role."""
     service.delete_event(event_id)
+
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Book tickets for an event",
+)
+def book_event_tickets(
+    event_id: int,
+    booking_in: BookingCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Book tickets for an event via /api/events/{event_id}/book."""
+    return BookingService(db).book_tickets(
+        user_id=current_user.id,
+        event_id=event_id,
+        booking_in=booking_in,
+    )
 
 
 @router.post(

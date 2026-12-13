@@ -8,6 +8,11 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [seatTargetId, setSeatTargetId] = useState(null);
+  const [seatsToAdd, setSeatsToAdd] = useState("10");
+  const [submittingSeats, setSubmittingSeats] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -20,13 +25,55 @@ export default function AdminDashboard() {
 
   async function fetchEvents() {
     setLoading(true);
+    setError("");
     try {
       const response = await api.get("/api/events");
       setEvents(response.data.events || []);
-    } catch (err) {
-      console.error("Failed to load events", err);
+    } catch {
+      setError("Failed to load events.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleDelete(event) {
+    setError("");
+    setSuccess("");
+    if (!window.confirm(`Delete "${event.name}" (${event.event_code})?`)) {
+      return;
+    }
+    try {
+      await api.delete(`/api/events/${event.id}`);
+      setEvents((prev) => prev.filter((e) => e.id !== event.id));
+      setSuccess(`Deleted event "${event.name}".`);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to delete event.");
+    }
+  }
+
+  async function handleAddSeats(e, eventId) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    const count = parseInt(seatsToAdd, 10);
+    if (!count || count < 1) {
+      setError("Seats to add must be at least 1.");
+      return;
+    }
+    setSubmittingSeats(true);
+    try {
+      const response = await api.post(`/api/events/${eventId}/add-seats`, {
+        seats: count,
+      });
+      const updated = response.data;
+      setEvents((prev) => prev.map((ev) => (ev.id === eventId ? updated : ev)));
+      setSuccess(`Added ${count} seat(s) to "${updated.name}".`);
+      setSeatTargetId(null);
+      setSeatsToAdd("10");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to add seats.");
+    } finally {
+      setSubmittingSeats(false);
     }
   }
 
@@ -59,6 +106,24 @@ export default function AdminDashboard() {
             + Create Event
           </Link>
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border-2 border-red-900 bg-red-100 px-4 py-3 text-sm font-semibold text-red-900 shadow-[4px_4px_0px_#7f1d1d]"
+          >
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border-2 border-emerald-900 bg-emerald-100 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-[4px_4px_0px_#064e3b]"
+          >
+            {success}
+          </div>
+        )}
 
         <div className="glass-comic-card overflow-hidden p-6">
           <h3 className="mb-4 text-lg font-black text-slate-900">All Events</h3>
@@ -100,16 +165,65 @@ export default function AdminDashboard() {
                       <td className="whitespace-nowrap px-4 py-3 text-sm font-bold text-slate-800">
                         ${parseFloat(event.ticket_price).toFixed(2)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700">
+                      <td className="whitespace-nowrap px-4 py-3 text-sm font-semibold text-slate-700">
                         {event.available_seats} / {event.total_seats}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <Link
-                          to={`/admin/edit-event/${event.id}`}
-                          className="comic-btn inline-block rounded-lg bg-indigo-500 px-3 py-1 text-xs font-bold text-white"
-                        >
-                          Edit
-                        </Link>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {seatTargetId === event.id ? (
+                            <form
+                              onSubmit={(e) => handleAddSeats(e, event.id)}
+                              className="inline-flex items-center gap-1.5"
+                            >
+                              <input
+                                type="number"
+                                min="1"
+                                aria-label={`Seats to add for ${event.name}`}
+                                value={seatsToAdd}
+                                onChange={(e) => setSeatsToAdd(e.target.value)}
+                                className="w-20 rounded-lg border-2 border-slate-900 bg-white px-2 py-1 text-xs font-bold text-slate-900"
+                              />
+                              <button
+                                type="submit"
+                                disabled={submittingSeats}
+                                className="comic-btn rounded-lg bg-emerald-300 px-2.5 py-1 text-xs font-bold text-slate-900"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSeatTargetId(null)}
+                                className="rounded-lg border-2 border-slate-900 bg-white px-2 py-1 text-xs font-bold text-slate-700"
+                              >
+                                Cancel
+                              </button>
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSeatTargetId(event.id);
+                                setSeatsToAdd("10");
+                              }}
+                              className="comic-btn rounded-lg bg-emerald-300 px-3 py-1 text-xs font-bold text-slate-900"
+                            >
+                              + Add Seats
+                            </button>
+                          )}
+                          <Link
+                            to={`/admin/edit-event/${event.id}`}
+                            className="comic-btn inline-block rounded-lg bg-indigo-500 px-3 py-1 text-xs font-bold text-white"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(event)}
+                            className="comic-btn rounded-lg bg-rose-400 px-3 py-1 text-xs font-bold text-slate-900"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

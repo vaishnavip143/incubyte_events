@@ -148,3 +148,15 @@ class Booking(Base):
     # Relationships
     user: Mapped["User"] = relationship("User", back_populates="bookings")
     event: Mapped["Event"] = relationship("Event", back_populates="bookings")
+
+    @property
+    def event_name(self) -> Optional[str]:
+        return self.event.name if self.event else None
+
+    @property
+    def event_venue(self) -> Optional[str]:
+        return self.event.venue if self.event else None
+
+    @property
+    def event_datetime(self) -> Optional[datetime]:
+        return self.event.event_datetime if self.event else None
