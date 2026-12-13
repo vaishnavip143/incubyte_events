@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import EventsHome from "./pages/EventsHome";
 import EventDetails from "./pages/EventDetails";
 import MyBookings from "./pages/MyBookings";
@@ -32,6 +34,14 @@ const router = createBrowserRouter([
   {
     path: "/register",
     element: <Register />,
+  },
+  {
+    path: "/forgot-password",
+    element: <ForgotPassword />,
+  },
+  {
+    path: "/reset-password",
+    element: <ResetPassword />,
   },
   {
     path: "/events/:id",
