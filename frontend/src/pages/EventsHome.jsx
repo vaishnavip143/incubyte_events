@@ -117,7 +117,7 @@ export default function EventsHome() {
         {/* Search & Filter */}
         <div className="bg-white rounded-lg shadow mb-6 p-5">
           <h2 className="text-xl font-semibold text-gray-900 mb-4">Find Events</h2>
-          <form onChange={fetchEvents} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <form onSubmit={fetchEvents} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Search by name, venue, or category
@@ -182,6 +182,14 @@ export default function EventsHome() {
                 onChange={(e) => setMaxPrice(e.target.value)}
                 className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
               />
+            </div>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md shadow-sm text-sm font-medium"
+              >
+                Search Events
+              </button>
             </div>
           </form>
         </div>
