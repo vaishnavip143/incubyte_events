@@ -70,6 +70,12 @@ export default function EventsHome() {
             <div className="flex items-center gap-4">
               {user ? (
                 <>
+                  <Link
+                    to="/bookings"
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium"
+                  >
+                    My Bookings
+                  </Link>
                   <span className="text-sm text-gray-700">
                     Welcome, {user.email}
                   </span>
