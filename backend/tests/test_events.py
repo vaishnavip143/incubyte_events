@@ -189,7 +189,7 @@ class TestEventSearch:
         """Filtering by date range returns events within range."""
         future = datetime.now(timezone.utc) + timedelta(days=7)
         response = client.get(
-            f"/api/events/search?start_date={future.isoformat()}"
+            f"/api/events/search?start_date={future.strftime('%Y-%m-%dT%H:%M:%S')}"
         )
         assert response.status_code == 200
 
@@ -232,11 +232,11 @@ class TestEventUpdate:
         assert response.status_code == 404
 
     def test_duplicate_event_code_on_update(
-        self, client, admin_headers_client, db_session
+        self, client, admin_headers_client, db_session, test_event
     ):
         """Updating to a duplicate event code returns 400."""
         from app.models import Event
-
+    
         # Create a second event
         future = datetime.now(timezone.utc) + timedelta(days=7)
         event2 = Event(
@@ -251,11 +251,11 @@ class TestEventUpdate:
         )
         db_session.add(event2)
         db_session.commit()
-
-        # Try to update event2 with event1's code
+    
+        # Try to update event2 with test_event's code
         response = client.put(
             f"/api/events/{event2.id}",
-            json={"event_code": "TEST001"},  # test_event's code
+            json={"event_code": test_event.event_code},
         )
         assert response.status_code == 400
 

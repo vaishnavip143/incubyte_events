@@ -4,17 +4,15 @@ Uses a separate PostgreSQL test database isolated from development data.
 Each test runs in a transaction that is rolled back afterwards.
 """
 
-import asyncio
-import os
-from typing import AsyncGenerator, Generator
+from typing import Generator
 
 import pytest
-from httpx import ASGITransport, AsyncClient
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.main import app
-from app.database import Base, SessionLocal, engine as dev_engine
+from app.database import Base
 from app.core.config import get_settings
 from app.models import User, Event, Booking  # noqa: F401  register models
 
@@ -24,14 +22,6 @@ TEST_DATABASE_URL = settings.database_url.replace("events_db", "events_db_test")
 
 test_engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
 TestSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
-
-
-@pytest.fixture(scope="session")
-def event_loop() -> Generator:
-    """Create an event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -57,18 +47,17 @@ def db_session() -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def client(db_session: Session) -> AsyncGenerator[AsyncClient, None]:
-    """Provide an HTTPX test client with dependency override for DB session."""
+def client(db_session: Session) -> Generator[TestClient, None, None]:
+    """Provide a test client with dependency override for DB session."""
 
     def override_get_db():
         yield db_session
 
-    app.dependency_overrides[__import__("app.database", fromlist=["get_db"]).get_db] = (
-        override_get_db
-    )
+    app.dependency_overrides[
+        __import__("app.database", fromlist=["get_db"]).get_db
+    ] = override_get_db
 
-    transport = ASGITransport(app=app)
-    with AsyncClient(transport=transport, base_url="http://testserver") as ac:
+    with TestClient(app) as ac:
         yield ac
 
     app.dependency_overrides.clear()
@@ -88,7 +77,7 @@ def test_user(db_session: Session) -> User:
         role="USER",
     )
     db_session.add(user)
-    db_session.commit()
+    db_session.flush()
     db_session.refresh(user)
     return user
 
@@ -107,13 +96,13 @@ def test_admin(db_session: Session) -> User:
         role="ADMIN",
     )
     db_session.add(admin)
-    db_session.commit()
+    db_session.flush()
     db_session.refresh(admin)
     return admin
 
 
 @pytest.fixture
-def auth_headers_client(client: AsyncClient, test_user: User) -> AsyncClient:
+def auth_headers_client(client: TestClient, test_user: User) -> TestClient:
     """Create a client authenticated as a regular user."""
     from app.core.security import create_access_token
 
@@ -125,7 +114,7 @@ def auth_headers_client(client: AsyncClient, test_user: User) -> AsyncClient:
 
 
 @pytest.fixture
-def admin_headers_client(client: AsyncClient, test_admin: User) -> AsyncClient:
+def admin_headers_client(client: TestClient, test_admin: User) -> TestClient:
     """Create a client authenticated as an admin."""
     from app.core.security import create_access_token
 
@@ -152,7 +141,7 @@ def test_event(db_session: Session) -> Event:
         available_seats=100,
     )
     db_session.add(event)
-    db_session.commit()
+    db_session.flush()
     db_session.refresh(event)
     return event
 
@@ -173,6 +162,6 @@ def test_past_event(db_session: Session) -> Event:
         available_seats=50,
     )
     db_session.add(event)
-    db_session.commit()
+    db_session.flush()
     db_session.refresh(event)
     return event

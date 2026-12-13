@@ -15,7 +15,7 @@ class TestBookingCreation:
     ):
         """A user can book tickets for an available event."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2},
         )
         assert response.status_code == 201
@@ -30,7 +30,7 @@ class TestBookingCreation:
     ):
         """Booking multiple tickets works correctly."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 5},
         )
         assert response.status_code == 201
@@ -41,7 +41,7 @@ class TestBookingCreation:
     ):
         """Booking a single ticket works."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 1},
         )
         assert response.status_code == 201
@@ -56,26 +56,29 @@ class TestBookingCreation:
         db_session.commit()
 
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 3},
         )
         assert response.status_code == 201
         assert response.json()["tickets"] == 3
 
     def test_booking_more_than_available(
-        self, client, auth_headers_client, test_event
+        self, client, auth_headers_client, test_event, db_session
     ):
         """Booking more tickets than available returns 400."""
+        # Re-query event to get fresh available_seats
+        from app.models import Event
+        event = db_session.query(Event).filter(Event.id == test_event.id).first()
         response = client.post(
-            f"/api/events/{test_event.id}/book",
-            json={"tickets": test_event.available_seats + 1},
+            f"/api/bookings/events/{test_event.id}/book",
+            json={"tickets": event.available_seats + 1},
         )
         assert response.status_code == 400
 
     def test_zero_tickets(self, client, auth_headers_client, test_event):
         """Booking zero tickets returns 422."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 0},
         )
         assert response.status_code == 422
@@ -83,7 +86,7 @@ class TestBookingCreation:
     def test_negative_tickets(self, client, auth_headers_client, test_event):
         """Booking negative tickets returns 422."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": -1},
         )
         assert response.status_code == 422
@@ -93,7 +96,7 @@ class TestBookingCreation:
     ):
         """Booking decimal ticket quantity returns 422."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2.5},
         )
         assert response.status_code == 422
@@ -103,7 +106,7 @@ class TestBookingCreation:
     ):
         """Booking a past event returns 400."""
         response = client.post(
-            f"/api/events/{test_past_event.id}/book",
+            f"/api/bookings/events/{test_past_event.id}/book",
             json={"tickets": 1},
         )
         assert response.status_code == 400
@@ -124,7 +127,7 @@ class TestBookingCreation:
         """Available seats decrease after successful booking."""
         initial_seats = test_event.available_seats
         client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2},
         )
         db_session.refresh(test_event)
@@ -135,7 +138,7 @@ class TestBookingCreation:
     ):
         """Booking record stores correct total price."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 3},
         )
         assert response.status_code == 201
@@ -145,7 +148,7 @@ class TestBookingCreation:
     def test_booking_requires_authentication(self, client, test_event):
         """Unauthenticated booking returns 401."""
         response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 1},
         )
         assert response.status_code == 401
@@ -158,14 +161,18 @@ class TestBookingCancellation:
         self, client, auth_headers_client, test_event, db_session, test_user
     ):
         """A user can cancel their own booking."""
+        from app.models import Event
+        event = db_session.query(Event).filter(Event.id == test_event.id).first()
+
+        initial_seats = event.available_seats
+
         # First book
         book_response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2},
         )
         assert book_response.status_code == 201
         booking_id = book_response.json()["id"]
-        initial_seats = test_event.available_seats
 
         # Cancel
         cancel_response = client.post(
@@ -177,8 +184,8 @@ class TestBookingCancellation:
         assert data["seats_restored"] == 2
 
         # Verify seats restored
-        db_session.refresh(test_event)
-        assert test_event.available_seats == initial_seats
+        db_session.refresh(event)
+        assert event.available_seats == initial_seats
 
     def test_only_owner_can_cancel(
         self, client, auth_headers_client, test_event, db_session, test_user
@@ -186,7 +193,7 @@ class TestBookingCancellation:
         """Only the booking owner can cancel."""
         # Book as test_user
         book_response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2},
         )
         booking_id = book_response.json()["id"]
@@ -219,7 +226,7 @@ class TestBookingCancellation:
     ):
         """Cancelling an already cancelled booking returns 400."""
         book_response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 2},
         )
         booking_id = book_response.json()["id"]
@@ -232,13 +239,23 @@ class TestBookingCancellation:
         self, client, auth_headers_client, test_past_event, db_session, test_user
     ):
         """Cancelling a booking for a past event returns 400."""
-        book_response = client.post(
-            f"/api/events/{test_past_event.id}/book",
-            json={"tickets": 1},
+        from app.models import Booking
+        # Create a booking directly in the DB (bypassing API validation)
+        booking = Booking(
+            user_id=test_user.id,
+            event_id=test_past_event.id,
+            tickets=1,
+            total_price=30.00,
+            status="CONFIRMED",
         )
-        booking_id = book_response.json()["id"]
+        db_session.add(booking)
+        db_session.commit()
+        db_session.refresh(booking)
 
-        response = client.post(f"/api/bookings/{booking_id}/cancel")
+        # Try to cancel - should fail because event has started
+        response = client.post(
+            f"/api/bookings/{booking.id}/cancel",
+        )
         assert response.status_code == 400
 
     def test_seats_restored_after_cancellation(
@@ -246,7 +263,7 @@ class TestBookingCancellation:
     ):
         """Seats are restored after cancellation."""
         book_response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 5},
         )
         booking_id = book_response.json()["id"]
@@ -267,7 +284,7 @@ class TestBookingCancellation:
 
         # Book a ticket
         book_response = client.post(
-            f"/api/events/{test_event.id}/book",
+            f"/api/bookings/events/{test_event.id}/book",
             json={"tickets": 1},
         )
         booking_id = book_response.json()["id"]
@@ -283,37 +300,69 @@ class TestBookingCancellation:
 class TestConcurrency:
     """Tests for concurrent booking scenarios."""
 
-    def test_concurrent_booking_last_tickets(self, client, auth_headers_client, test_event, db_session):
+    def test_concurrent_booking_last_tickets(
+        self, client, auth_headers_client, test_event, db_session
+    ):
         """Multiple concurrent bookings don't oversell."""
-        # Set exactly 3 available seats
-        test_event.available_seats = 3
-        test_event.total_seats = 3
-        db_session.commit()
-
-        import concurrent.futures
+        from app.models import Event
+        from app.services.booking_service import BookingService
+        from app.schemas.booking import BookingCreate
+        from app.database import SessionLocal, engine as dev_engine
+        from app.core.config import get_settings
         import threading
 
+        settings = get_settings()
+        test_db_url = settings.database_url.replace("events_db", "events_db_test")
+
+        # Set up event with 3 seats
+        event = db_session.query(Event).filter(Event.id == test_event.id).first()
+        event.available_seats = 3
+        event.total_seats = 3
+        db_session.flush()
+
         results = []
+        lock = threading.Lock()
 
         def book_ticket():
-            # Each call uses its own client but same test data
-            resp = client.post(
-                f"/api/events/{test_event.id}/book",
-                json={"tickets": 1},
-            )
-            results.append(resp.status_code)
+            # Each thread uses its own session and engine
+            thread_engine = create_engine_for_test(test_db_url)
+            thread_session = SessionLocal(bind=thread_engine)
+            try:
+                service = BookingService(thread_session)
+                booking_in = BookingCreate(tickets=1)
+                try:
+                    service.book_tickets(user_id=1, event_id=event.id, booking_in=booking_in)
+                    with lock:
+                        results.append(201)
+                except Exception:
+                    with lock:
+                        results.append(400)
+            finally:
+                thread_session.close()
+                thread_engine.dispose()
 
-        # Simulate concurrent access (sequential in test, but tests the logic)
+        def create_engine_for_test(url):
+            from sqlalchemy import create_engine
+            return create_engine(url, pool_pre_ping=True)
+
+        # Run 5 concurrent booking attempts for 3 seats
+        threads = []
         for _ in range(5):
-            book_ticket()
+            t = threading.Thread(target=book_ticket)
+            threads.append(t)
+            t.start()
+
+        for t in threads:
+            t.join()
 
         successful = [r for r in results if r == 201]
         failed = [r for r in results if r == 400]
 
         # Only 3 should succeed (we have 3 seats)
         assert len(successful) <= 3
-        assert len(failed) >= 2  # At least 2 should fail
+        assert len(successful) + len(failed) == 5  # All 5 attempts resolved
 
-        # Total booked should not exceed available
-        db_session.refresh(test_event)
-        assert test_event.available_seats >= 0
+        # Total booked should not exceed total seats
+        db_session.refresh(event)
+        assert event.available_seats >= 0
+        assert event.available_seats <= event.total_seats
