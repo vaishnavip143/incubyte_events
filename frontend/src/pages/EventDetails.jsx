@@ -131,8 +131,8 @@ export default function EventDetails() {
           </div>
         </div>
 
-        {/* Booking Form */}
-        {user ? (
+        {/* Booking Form - Only for regular users, not admins */}
+        {user && !isAdmin ? (
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-bold text-gray-900 mb-4">Book Tickets</h2>
 
